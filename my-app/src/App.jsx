@@ -3,28 +3,55 @@ import "./App.css";
 
 const ROWS = 9;
 const COLS = 9;
+const MINES = 10; // ★ 地雷の数
 
-// 盤面のデータを作る関数（2次元配列）
-function createBoard(rows, cols) {
-  return Array.from({ length: rows }, (_, row) =>
-    Array.from({ length: cols }, (_, col) => ({
-      row,
-      col,
-      isMine: false,    // 地雷か（第2回で使う）
-      count: 0,         // 周りの地雷の数（第3回で使う）
-      isOpen: false,    // 開いているか（第4回で使う）
-      isFlagged: false, // 旗が立っているか（第6回で使う）
-    }))
-  );
+// ★ 地雷をランダムに置く関数
+function placeMines(board, mineCount) {
+  let placed = 0; // 置いた地雷の数（let は中身を変えられる箱）
+
+  while (placed < mineCount) {
+    const r = Math.floor(Math.random() * ROWS); // ランダムな行
+    const c = Math.floor(Math.random() * COLS); // ランダムな列
+
+    if (!board[r][c].isMine) {   // まだ地雷がないマスなら
+      board[r][c].isMine = true; // 地雷を置く
+      placed++;                  // 置いた数を1増やす
+    }
+    // もう地雷があるマスだったら、何もせずにもう一度選び直す
+  }
 }
 
-// 1マス分の部品
+function createBoard(rows, cols) {
+  const board = [];
+
+  for (let r = 0; r < rows; r++) {
+    const line = [];
+    for (let c = 0; c < cols; c++) {
+      line.push({
+        row: r,
+        col: c,
+        isMine: false,
+        count: 0,
+        isOpen: false,
+        isFlagged: false,
+      });
+    }
+    board.push(line);
+  }
+
+  placeMines(board, MINES); // ★ 盤面ができたら地雷を置く
+
+  return board;
+}
+
 function Cell({ cell, onClick }) {
   return (
     <button
       className="cell"
       onClick={() => onClick(cell.row, cell.col)}
-    />
+    >
+      {cell.isMine ? "💣" : ""} {/* ★ 確認用：地雷を表示 */}
+    </button>
   );
 }
 
