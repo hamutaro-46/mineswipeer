@@ -19,32 +19,24 @@ function placeMines(board, mineCount) {
   }
 }
 
-// ★ 全部のマスについて、周りの地雷を数える関数
 function countMines(board) {
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
-
-      // 自分が地雷のマスは、数えなくていいので飛ばす
       if (board[r][c].isMine) {
-        continue; // continue = 「このマスは終わり、次のマスへ」
+        continue;
       }
 
       let count = 0;
-
-      // 周りの9マス（自分を含む）を調べる
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
-          const nr = r + dr; // 調べる行
-          const nc = c + dc; // 調べる列
-
-          // 盤面の中で、かつ地雷なら数える
+          const nr = r + dr;
+          const nc = c + dc;
           if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && board[nr][nc].isMine) {
             count++;
           }
         }
       }
-
-      board[r][c].count = count; // 数えた結果をマスにしまう
+      board[r][c].count = count;
     }
   }
 }
@@ -68,24 +60,30 @@ function createBoard(rows, cols) {
   }
 
   placeMines(board, MINES);
-  countMines(board); // ★ 地雷を置いたあとに数える
+  countMines(board);
 
   return board;
 }
 
 function Cell({ cell, onClick }) {
-  // ★ マスに表示する文字を決める
   let text = "";
-  if (cell.isMine) {
-    text = "💣";
-  } else if (cell.count > 0) {
-    text = cell.count;
+  let className = "cell";
+
+  // ★ 開いているときだけ、中身を見せる
+  if (cell.isOpen) {
+    className = "cell open";
+
+    if (cell.isMine) {
+      text = "💣";
+      className = "cell open mine";
+    } else if (cell.count > 0) {
+      text = cell.count;
+    }
   }
-  // どちらでもない（地雷じゃなくて、周りに0個）なら空っぽのまま
 
   return (
     <button
-      className="cell"
+      className={className}
       onClick={() => onClick(cell.row, cell.col)}
     >
       {text}
@@ -94,15 +92,50 @@ function Cell({ cell, onClick }) {
 }
 
 export default function App() {
-  const [board] = useState(() => createBoard(ROWS, COLS));
+  const [board, setBoard] = useState(() => createBoard(ROWS, COLS)); // ★ setBoard も使う
+  const [gameOver, setGameOver] = useState(false); // ★ ゲームオーバーかどうか
 
+  // ★ マスがクリックされたときの処理
   function handleClick(row, col) {
-    console.log(`クリック: ${row}行 ${col}列`);
+    // ゲームオーバーなら、何もしない
+    if (gameOver) {
+      return; // return = 「ここで関数を終わる」
+    }
+
+    // もう開いているマスなら、何もしない
+    if (board[row][col].isOpen) {
+      return;
+    }
+
+    const newBoard = structuredClone(board); // 盤面をコピー
+
+    // 地雷を踏んだら
+    if (newBoard[row][col].isMine) {
+      // 全部の地雷を開いて見せる
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (newBoard[r][c].isMine) {
+            newBoard[r][c].isOpen = true;
+          }
+        }
+      }
+      setBoard(newBoard);
+      setGameOver(true);
+      return;
+    }
+
+    // 地雷じゃなければ、そのマスを開く
+    newBoard[row][col].isOpen = true;
+    setBoard(newBoard);
   }
 
   return (
     <div className="app">
       <h1>マインスイーパー</h1>
+
+      {/* ★ ゲームオーバーのときだけメッセージを出す */}
+      {gameOver && <p className="message">💥 ゲームオーバー</p>}
+
       <div
         className="board"
         style={{ gridTemplateColumns: `repeat(${COLS}, 32px)` }}
